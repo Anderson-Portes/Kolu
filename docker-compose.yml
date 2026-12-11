@@ -35,6 +35,8 @@ services:
         build:
             context: .
             dockerfile: Dockerfile
+            secrets:
+                - host_ca_bundle
         restart: unless-stopped
         env_file:
             - .env
@@ -61,6 +63,8 @@ services:
         build:
             context: .
             dockerfile: Dockerfile
+            secrets:
+                - host_ca_bundle
         restart: unless-stopped
         env_file:
             - .env
@@ -77,3 +81,7 @@ services:
 volumes:
     postgres_data:
     redis_data:
+
+secrets:
+    host_ca_bundle:
+        file: $HOST_CA_BUNDLE

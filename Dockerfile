@@ -21,6 +21,13 @@ COPY resources/views ./resources/views
 COPY src ./src
 COPY --from=frontend /app/public ./public
 
+RUN --mount=type=secret,id=host_ca_bundle,target=/tmp/host-ca-bundle.crt \
+    if [ -s /tmp/host-ca-bundle.crt ]; then \
+        mkdir -p /usr/local/share/ca-certificates && \
+        cp /tmp/host-ca-bundle.crt /usr/local/share/ca-certificates/host-ca-bundle.crt && \
+        update-ca-certificates; \
+    fi
+
 RUN cargo build --release --locked
 
 FROM debian:bookworm-slim AS runtime
@@ -28,6 +35,13 @@ FROM debian:bookworm-slim AS runtime
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl \
     && rm -rf /var/lib/apt/lists/*
+
+RUN --mount=type=secret,id=host_ca_bundle,target=/tmp/host-ca-bundle.crt \
+    if [ -s /tmp/host-ca-bundle.crt ]; then \
+        mkdir -p /usr/local/share/ca-certificates && \
+        cp /tmp/host-ca-bundle.crt /usr/local/share/ca-certificates/host-ca-bundle.crt && \
+        update-ca-certificates; \
+    fi
 
 WORKDIR /app
 
