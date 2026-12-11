@@ -1,3 +1,4 @@
+import path from 'node:path';
 import inertia from '@inertiajs/vite';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
@@ -26,6 +27,11 @@ export default defineConfig({
         react(),
         tailwindcss(),
     ]),
+    resolve: {
+        alias: {
+            '@': path.resolve(import.meta.dirname, 'resources/js'),
+        },
+    },
     server: {
         host: 'localhost',
         // The app writes to storage/ and Cargo to target/: neither is a change to the frontend.
