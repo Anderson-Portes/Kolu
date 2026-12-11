@@ -18,4 +18,3 @@ export interface SharedProps extends PageProps {
     auth: AuthProps;
     status: string | null;
 }
-
