@@ -1,0 +1,17 @@
+.env
+.env.backup
+.env.production
+.git
+.github
+.agents
+.cargo/config.local.toml
+target
+node_modules
+public/build
+public/hot
+bootstrap/ssr
+storage/logs/*
+storage/framework/sessions/*
+*.log
+.DS_Store
+
