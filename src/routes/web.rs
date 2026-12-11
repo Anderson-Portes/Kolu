@@ -1,7 +1,7 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::{auth, dashboard, passwords, welcome};
+use crate::http::handlers::{auth, dashboard, passwords, projects, welcome};
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
@@ -19,6 +19,11 @@ pub fn routes(route: &mut Router) {
 
     route.middleware(Authenticate).group(|route| {
         route.get("/dashboard", dashboard::show);
+        route.get("/projects", projects::index);
+        route.post("/projects", projects::store);
+        route.get("/projects/{project}", projects::show);
+        route.patch("/projects/{project}", projects::update);
+        route.delete("/projects/{project}", projects::destroy);
         route.post("/logout", auth::logout);
     });
 

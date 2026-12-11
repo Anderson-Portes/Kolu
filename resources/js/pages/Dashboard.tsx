@@ -1,99 +1,126 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Database, Home, LogOut, Terminal } from 'lucide-react';
+import { Link, usePage } from '@inertiajs/react';
+import { ArrowRight, Database, FolderKanban, Plus, Terminal } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import type { SharedProps } from '@/types';
+import AppLayout from '@/layouts/AppLayout';
+import type { Project, SharedProps } from '@/types';
 
-export default function Dashboard() {
+interface DashboardProps {
+    projects: Project[];
+    projectCount: number;
+}
+
+export default function Dashboard({ projects, projectCount }: DashboardProps) {
     const { auth } = usePage<SharedProps>().props;
     const user = auth.user;
 
-    function handleLogout(): void {
-        router.post('/logout');
-    }
-
     return (
-        <>
-            <Head title="Dashboard — Kolu" />
-
-            <div className="min-h-screen bg-background text-foreground">
-                <header className="border-b border-border/70 bg-background/85 backdrop-blur-md">
-                    <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-                        <div className="flex items-center gap-4">
-                            <Link href="/" className="flex items-center gap-2.5 font-semibold tracking-tight">
-                                <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
-                                    <Database className="size-4" />
-                                </span>
-                                <span className="text-lg">Kolu</span>
+        <AppLayout
+            title="Dashboard"
+            description={user ? `Bem-vindo de volta, ${user.name}` : 'Visão geral da bancada analítica'}
+            actions={
+                <Button asChild size="sm">
+                    <Link href="/projects">
+                        <Plus className="size-4" />
+                        Novo Projeto
+                    </Link>
+                </Button>
+            }
+        >
+            <div className="grid gap-6 md:grid-cols-3">
+                <Card>
+                    <CardHeader className="pb-2">
+                        <CardDescription>Projetos ativos</CardDescription>
+                        <CardTitle className="text-3xl">{projectCount}</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <Button asChild variant="outline" size="sm">
+                            <Link href="/projects">
+                                <FolderKanban className="size-4" />
+                                Gerenciar projetos
                             </Link>
-                            <Badge variant="secondary">Área Interna</Badge>
-                        </div>
+                        </Button>
+                    </CardContent>
+                </Card>
 
-                        <div className="flex items-center gap-3">
-                            {user ? <span className="text-sm text-muted-foreground">{user.email}</span> : null}
-                            <Button asChild variant="outline" size="sm">
-                                <Link href="/">
-                                    <Home className="size-4" />
-                                    Início
+                <Card>
+                    <CardHeader className="pb-2">
+                        <CardDescription>Ingestão &amp; Parquet</CardDescription>
+                        <CardTitle className="flex items-center gap-2 text-lg">
+                            <Database className="size-5 text-primary" />
+                            Datasets
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <Badge variant="secondary">Próxima etapa</Badge>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader className="pb-2">
+                        <CardDescription>Consultas colunares</CardDescription>
+                        <CardTitle className="flex items-center gap-2 text-lg">
+                            <Terminal className="size-5 text-primary" />
+                            SQL Workbench
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <Badge variant="secondary">Apache DataFusion</Badge>
+                    </CardContent>
+                </Card>
+            </div>
+
+            <Card>
+                <CardHeader className="flex flex-row items-center justify-between">
+                    <div>
+                        <CardTitle className="text-lg">Projetos recentes</CardTitle>
+                        <CardDescription>Organize seus datasets e sessões SQL por workspace</CardDescription>
+                    </div>
+                    <Button asChild variant="ghost" size="sm">
+                        <Link href="/projects">
+                            Ver todos
+                            <ArrowRight className="size-4" />
+                        </Link>
+                    </Button>
+                </CardHeader>
+                <CardContent>
+                    {projects.length === 0 ? (
+                        <div className="rounded-lg border border-dashed border-border p-8 text-center">
+                            <p className="text-sm text-muted-foreground">
+                                Você ainda não criou nenhum projeto. Crie seu primeiro projeto para começar.
+                            </p>
+                            <Button asChild className="mt-4" size="sm">
+                                <Link href="/projects">
+                                    <Plus className="size-4" />
+                                    Criar primeiro projeto
                                 </Link>
                             </Button>
-                            <Button type="button" variant="ghost" size="sm" onClick={handleLogout}>
-                                <LogOut className="size-4" />
-                                Sair
-                            </Button>
                         </div>
-                    </div>
-                </header>
-
-                <main className="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6">
-                    <div className="space-y-1">
-                        <h1 className="text-3xl font-semibold tracking-tight">Olá, {user ? user.name : 'Usuário'}</h1>
-                        <p className="text-muted-foreground">
-                            Bem-vindo à bancada analítica do Kolu. Selecione uma área para começar.
-                        </p>
-                    </div>
-
-                    <div className="grid gap-6 md:grid-cols-2">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2 text-lg">
-                                    <Database className="size-5 text-primary" />
-                                    Datasets
-                                </CardTitle>
-                                <CardDescription>
-                                    Envie arquivos Parquet, CSV, JSON/NDJSON ou Excel e acompanhe o profiling das
-                                    colunas.
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                <Button asChild variant="outline">
-                                    <Link href="/datasets">Abrir Datasets</Link>
-                                </Button>
-                            </CardContent>
-                        </Card>
-
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2 text-lg">
-                                    <Terminal className="size-5 text-primary" />
-                                    SQL Workbench
-                                </CardTitle>
-                                <CardDescription>
-                                    Execute consultas colunares cross-file com Apache DataFusion e inspecione planos
-                                    EXPLAIN.
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                <Button asChild variant="outline">
-                                    <Link href="/sql">Abrir SQL Workbench</Link>
-                                </Button>
-                            </CardContent>
-                        </Card>
-                    </div>
-                </main>
-            </div>
-        </>
+                    ) : (
+                        <div className="divide-y divide-border/70">
+                            {projects.map((project) => (
+                                <div key={project.id} className="flex items-center justify-between gap-4 py-3">
+                                    <div className="min-w-0">
+                                        <Link href={`/projects/${project.id}`} className="font-medium hover:underline">
+                                            {project.name}
+                                        </Link>
+                                        {project.description ? (
+                                            <p className="truncate text-sm text-muted-foreground">
+                                                {project.description}
+                                            </p>
+                                        ) : null}
+                                    </div>
+                                    <Button asChild variant="outline" size="sm">
+                                        <Link href={`/projects/${project.id}`}>Abrir</Link>
+                                    </Button>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
+        </AppLayout>
     );
 }
