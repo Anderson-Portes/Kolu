@@ -1,7 +1,7 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::{auth, dashboard, datasets, passwords, projects, welcome};
+use crate::http::handlers::{auth, dashboard, datasets, passwords, projects, sql_workbench, welcome};
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
@@ -27,6 +27,10 @@ pub fn routes(route: &mut Router) {
         route.post("/projects/{project}/datasets", datasets::store);
         route.get("/datasets/{dataset}", datasets::show);
         route.delete("/datasets/{dataset}", datasets::destroy);
+        route.get("/projects/{project}/sql", sql_workbench::show);
+        route.post("/projects/{project}/sql/execute", sql_workbench::execute);
+        route.post("/projects/{project}/sql/export", sql_workbench::export);
+        route.post("/projects/{project}/sql/materialize", sql_workbench::materialize);
         route.post("/logout", auth::logout);
     });
 

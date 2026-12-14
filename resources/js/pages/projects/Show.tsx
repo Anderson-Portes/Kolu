@@ -92,12 +92,20 @@ export default function ProjectShow({ project, datasets }: ProjectShowProps) {
             title={project.name}
             description={project.description ?? 'Workspace analítico'}
             actions={
-                <Button asChild variant="outline" size="sm">
-                    <Link href="/projects">
-                        <ArrowLeft className="size-4" />
-                        Voltar para Projetos
-                    </Link>
-                </Button>
+                <div className="flex items-center gap-2">
+                    <Button asChild size="sm">
+                        <Link href={`/projects/${project.id}/sql`}>
+                            <Terminal className="size-4" />
+                            SQL Workbench
+                        </Link>
+                    </Button>
+                    <Button asChild variant="outline" size="sm">
+                        <Link href="/projects">
+                            <ArrowLeft className="size-4" />
+                            Voltar para Projetos
+                        </Link>
+                    </Button>
+                </div>
             }
         >
             <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
@@ -168,10 +176,12 @@ export default function ProjectShow({ project, datasets }: ProjectShowProps) {
                                         : `${datasets.length} dataset(s) registrado(s)`}
                                 </CardDescription>
                             </div>
-                            <Badge variant="outline" className="gap-1">
-                                <Terminal className="size-3.5" />
-                                SQL em breve
-                            </Badge>
+                            <Button asChild variant="outline" size="sm">
+                                <Link href={`/projects/${project.id}/sql`}>
+                                    <Terminal className="size-3.5" />
+                                    Abrir SQL Workbench
+                                </Link>
+                            </Button>
                         </div>
                     </CardHeader>
                     <CardContent>
