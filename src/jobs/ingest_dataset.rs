@@ -32,6 +32,8 @@ impl IngestDataset {
                     row_count: Some(result.row_count),
                     column_count: Some(result.column_count),
                     schema_json: Some(result.schema_json),
+                    profile_json: Some(result.profile_json),
+                    preview_json: Some(result.preview_json),
                     error_message: None::<String>,
                 })
                 .await?;

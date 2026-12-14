@@ -15,6 +15,8 @@ use parquet::basic::{Compression, ZstdLevel};
 use parquet::file::properties::WriterProperties;
 use serde::Serialize;
 
+use crate::services::dataset_profiler;
+
 #[derive(Debug, Serialize)]
 pub struct ColumnSchemaInfo {
     pub name: String,
@@ -28,6 +30,8 @@ pub struct IngestionResult {
     pub row_count: i64,
     pub column_count: i64,
     pub schema_json: String,
+    pub profile_json: String,
+    pub preview_json: String,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -81,12 +85,15 @@ pub fn ingest_to_parquet(
         })
         .collect();
     let schema_json = serde_json::to_string(&columns)?;
+    let profiling = dataset_profiler::profile_batches(&schema, &batches)?;
 
     Ok(IngestionResult {
         parquet_size_bytes,
         row_count,
         column_count,
         schema_json,
+        profile_json: profiling.profile_json,
+        preview_json: profiling.preview_json,
     })
 }
 

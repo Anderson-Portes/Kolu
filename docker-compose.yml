@@ -47,6 +47,8 @@ services:
             REDIS_URL: redis://redis:$REDIS_PORT
         ports:
             - '$APP_PORT:$APP_PORT'
+        volumes:
+            - app_storage:/app/storage
         depends_on:
             postgres:
                 condition: service_healthy
@@ -72,6 +74,8 @@ services:
         environment:
             DATABASE_URL: postgres://$POSTGRES_USER:$POSTGRES_PASSWORD@postgres:$POSTGRES_PORT/$POSTGRES_DB
             REDIS_URL: redis://redis:$REDIS_PORT
+        volumes:
+            - app_storage:/app/storage
         depends_on:
             postgres:
                 condition: service_healthy
@@ -81,6 +85,7 @@ services:
 volumes:
     postgres_data:
     redis_data:
+    app_storage:
 
 secrets:
     host_ca_bundle:

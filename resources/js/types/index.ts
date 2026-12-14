@@ -30,6 +30,30 @@ export interface DatasetColumnSchema {
     nullable: boolean;
 }
 
+export interface TopValue {
+    value: string;
+    count: number;
+}
+
+export interface ColumnProfile {
+    name: string;
+    data_type: string;
+    nullable: boolean;
+    total_count: number;
+    null_count: number;
+    null_percentage: number;
+    distinct_count: number;
+    min_value: string | null;
+    max_value: string | null;
+    mean_value: number | null;
+    top_values: TopValue[];
+}
+
+export interface DatasetPreview {
+    columns: string[];
+    rows: (string | null)[][];
+}
+
 export interface Dataset {
     id: number;
     project_id: number;
@@ -45,6 +69,8 @@ export interface Dataset {
     row_count: number | null;
     column_count: number | null;
     schema_json: string | null;
+    profile_json: string | null;
+    preview_json: string | null;
     error_message: string | null;
     created_at: string;
     updated_at: string;

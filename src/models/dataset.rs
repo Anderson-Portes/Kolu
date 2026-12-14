@@ -20,6 +20,8 @@ pub struct Dataset {
     pub row_count: Option<i64>,
     pub column_count: Option<i64>,
     pub schema_json: Option<String>,
+    pub profile_json: Option<String>,
+    pub preview_json: Option<String>,
     pub error_message: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,

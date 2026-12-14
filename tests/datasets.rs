@@ -14,7 +14,7 @@ async fn users_can_upload_csv_and_ingest_to_zstd_parquet(app: Application) -> la
     })
     .await?;
 
-    let csv_data = b"region,units,revenue\nnorth,10,150.5\nsouth,25,399.0\neast,7,89.25\n";
+    let csv_data = b"region,units,revenue\nnorth,10,150.5\nsouth,25,399.0\nnorth,,89.25\n";
 
     app.post(format!("/projects/{}/datasets", project.id))
         .acting_as(&user)
@@ -42,6 +42,21 @@ async fn users_can_upload_csv_and_ingest_to_zstd_parquet(app: Application) -> la
     assert!(schema_json.contains("region"));
     assert!(schema_json.contains("units"));
     assert!(schema_json.contains("revenue"));
+
+    let profile_json = dataset.profile_json.as_deref().expect("profile_json should be set");
+    let profiles: serde_json::Value = serde_json::from_str(profile_json)?;
+    assert_eq!(profiles[0]["name"], "region");
+    assert_eq!(profiles[0]["distinct_count"], 2);
+    assert_eq!(profiles[1]["name"], "units");
+    assert_eq!(profiles[1]["null_count"], 1);
+    assert_eq!(profiles[1]["min_value"], "10");
+    assert_eq!(profiles[1]["max_value"], "25");
+
+    let preview_json = dataset.preview_json.as_deref().expect("preview_json should be set");
+    let preview: serde_json::Value = serde_json::from_str(preview_json)?;
+    assert_eq!(preview["columns"], serde_json::json!(["region", "units", "revenue"]));
+    assert_eq!(preview["rows"].as_array().map(Vec::len), Some(3));
+    assert_eq!(preview["rows"][2][1], serde_json::Value::Null);
 
     app.get(format!("/datasets/{}", dataset.id))
         .acting_as(&user)
