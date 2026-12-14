@@ -3,7 +3,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 
-use crate::models::{Project, ProjectPolicy, User};
+use crate::models::{Dataset, Project, ProjectPolicy, User};
 
 #[laravel::input(fills = Project)]
 #[validate(authenticated)]
@@ -52,7 +52,13 @@ pub async fn show(
 ) -> laravel::Result<Page> {
     user.authorize(ProjectPolicy::view, &project).await?;
 
-    Ok(inertia::render("projects/Show", props! { project }))
+    let datasets = Dataset::query()
+        .filter(Dataset::project_id.eq(project.id))
+        .order_by(Dataset::created_at.desc())
+        .get()
+        .await?;
+
+    Ok(inertia::render("projects/Show", props! { project, datasets }))
 }
 
 pub async fn update(

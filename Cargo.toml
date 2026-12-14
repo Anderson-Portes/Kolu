@@ -10,8 +10,10 @@ publish = false
 name = "app"
 
 [dependencies]
+arrow = { version = "60.2.0", features = ["csv", "json"] }
 laravel-rust = { version = "0.3", features = ["database-postgres", "redis", "sqs"] }
 mimalloc = "0.1"
+parquet = { version = "60.2.0", features = ["arrow", "zstd"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"

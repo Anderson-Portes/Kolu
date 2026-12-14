@@ -22,6 +22,34 @@ export interface Project {
     updated_at: string;
 }
 
+export type DatasetStatus = 'pending' | 'processing' | 'ready' | 'failed';
+
+export interface DatasetColumnSchema {
+    name: string;
+    data_type: string;
+    nullable: boolean;
+}
+
+export interface Dataset {
+    id: number;
+    project_id: number;
+    user_id: number;
+    name: string;
+    original_filename: string;
+    source_format: string;
+    status: string;
+    source_path: string;
+    parquet_path: string | null;
+    file_size_bytes: number;
+    parquet_size_bytes: number | null;
+    row_count: number | null;
+    column_count: number | null;
+    schema_json: string | null;
+    error_message: string | null;
+    created_at: string;
+    updated_at: string;
+}
+
 export interface SharedProps extends PageProps {
     name: string;
     auth: AuthProps;
