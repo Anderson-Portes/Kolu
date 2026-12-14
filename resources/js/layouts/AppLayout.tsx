@@ -24,8 +24,8 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
     { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, matchPrefix: '/dashboard' },
     { label: 'Projetos', href: '/projects', icon: FolderKanban, matchPrefix: '/projects' },
-    { label: 'Datasets', href: '/datasets', icon: Database, matchPrefix: '/datasets', soon: true },
-    { label: 'SQL Workbench', href: '/sql', icon: Terminal, matchPrefix: '/sql', soon: true },
+    { label: 'Datasets', href: '/datasets', icon: Database, matchPrefix: '/datasets' },
+    { label: 'SQL Workbench', href: '/sql', icon: Terminal, matchPrefix: '/sql' },
 ];
 
 export default function AppLayout({ title, description, actions, children }: AppLayoutProps) {

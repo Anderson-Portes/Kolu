@@ -3,12 +3,13 @@ use std::io::{BufReader, Seek};
 use std::path::Path;
 use std::sync::Arc;
 
-use arrow::array::RecordBatch;
+use arrow::array::{ArrayRef, RecordBatch, StringArray};
 use arrow::csv::reader::Format as CsvFormat;
 use arrow::csv::ReaderBuilder as CsvReaderBuilder;
-use arrow::datatypes::SchemaRef;
+use arrow::datatypes::{DataType as ArrowDataType, Field, Schema, SchemaRef};
 use arrow::json::ReaderBuilder as JsonReaderBuilder;
 use arrow::json::reader::infer_json_schema;
+use calamine::{Data, Reader, open_workbook_auto};
 use parquet::arrow::ArrowWriter;
 use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
 use parquet::basic::{Compression, ZstdLevel};
@@ -38,6 +39,8 @@ pub struct IngestionResult {
 pub enum IngestionError {
     #[error("unsupported dataset format: {0}")]
     UnsupportedFormat(String),
+    #[error("excel error: {0}")]
+    Excel(String),
     #[error("io error: {0}")]
     Io(#[from] std::io::Error),
     #[error("arrow error: {0}")]
@@ -57,6 +60,7 @@ pub fn ingest_to_parquet(
         "csv" => read_csv_batches(source_path)?,
         "json" | "ndjson" => read_json_batches(source_path)?,
         "parquet" => read_parquet_batches(source_path)?,
+        "xlsx" => read_xlsx_batches(source_path)?,
         other => return Err(IngestionError::UnsupportedFormat(other.to_string())),
     };
 
@@ -134,5 +138,73 @@ fn read_parquet_batches(path: &Path) -> Result<(SchemaRef, Vec<RecordBatch>), In
     let batches = reader.collect::<Result<Vec<_>, _>>()?;
 
     Ok((schema_ref, batches))
+}
+
+fn read_xlsx_batches(path: &Path) -> Result<(SchemaRef, Vec<RecordBatch>), IngestionError> {
+    let mut workbook = open_workbook_auto(path).map_err(|err| IngestionError::Excel(err.to_string()))?;
+    let sheet_name = workbook
+        .sheet_names()
+        .first()
+        .cloned()
+        .ok_or_else(|| IngestionError::Excel("workbook has no worksheets".to_string()))?;
+
+    let range = workbook
+        .worksheet_range(&sheet_name)
+        .map_err(|err| IngestionError::Excel(err.to_string()))?;
+
+    let mut rows_iter = range.rows();
+    let Some(header_row) = rows_iter.next() else {
+        return Err(IngestionError::Excel("worksheet is empty".to_string()));
+    };
+
+    let col_count = header_row.len();
+    let fields: Vec<Field> = header_row
+        .iter()
+        .enumerate()
+        .map(|(idx, cell)| {
+            let name = cell_to_option_string(cell)
+                .map(|value| value.trim().to_string())
+                .filter(|value| !value.is_empty())
+                .unwrap_or_else(|| format!("column_{}", idx + 1));
+            Field::new(name, ArrowDataType::Utf8, true)
+        })
+        .collect();
+
+    let mut columns: Vec<Vec<Option<String>>> = vec![Vec::new(); col_count];
+    let mut data_row_count = 0usize;
+
+    for row in rows_iter {
+        data_row_count += 1;
+        for (col_idx, col_vec) in columns.iter_mut().enumerate() {
+            let val = row.get(col_idx).and_then(cell_to_option_string);
+            col_vec.push(val);
+        }
+    }
+
+    let schema_ref = Arc::new(Schema::new(fields));
+    if data_row_count == 0 {
+        return Ok((schema_ref, Vec::new()));
+    }
+
+    let arrays: Vec<ArrayRef> = columns
+        .into_iter()
+        .map(|col_vec| Arc::new(StringArray::from(col_vec)) as ArrayRef)
+        .collect();
+    let batch = RecordBatch::try_new(schema_ref.clone(), arrays)?;
+
+    Ok((schema_ref, vec![batch]))
+}
+
+fn cell_to_option_string(cell: &Data) -> Option<String> {
+    match cell {
+        Data::Empty => None,
+        Data::String(value) => Some(value.clone()),
+        Data::Int(value) => Some(value.to_string()),
+        Data::Float(value) => Some(value.to_string()),
+        Data::Bool(value) => Some(value.to_string()),
+        Data::DateTime(value) => Some(value.to_string()),
+        Data::DateTimeIso(value) | Data::DurationIso(value) => Some(value.clone()),
+        Data::Error(err) => Some(format!("{err:?}")),
+    }
 }
 

@@ -102,6 +102,23 @@ async fn users_can_run_cross_file_sql_explain_export_and_materialize(
     assert_eq!(materialized.column_count, Some(2));
     assert!(materialized.profile_json.is_some());
 
+    app.post(format!("/projects/{}/sql/queries", project.id))
+        .acting_as(&user)
+        .form([("name", "Regional Revenue"), ("sql", sql)])
+        .await
+        .assert_redirect_to(format!("/projects/{}/sql", project.id));
+
+    app.get("/sql")
+        .acting_as(&user)
+        .await
+        .assert_redirect_to(format!("/projects/{}/sql", project.id));
+
+    app.get(format!("/projects/{}/sql", project.id))
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_see("Regional Revenue");
+
     Ok(())
 }
 

@@ -76,6 +76,16 @@ export interface Dataset {
     updated_at: string;
 }
 
+export interface SavedQuery {
+    id: number;
+    project_id: number;
+    user_id: number;
+    name: string;
+    sql: string;
+    created_at: string;
+    updated_at: string;
+}
+
 export interface SharedProps extends PageProps {
     name: string;
     auth: AuthProps;

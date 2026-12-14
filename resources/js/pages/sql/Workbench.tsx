@@ -1,5 +1,16 @@
 import { Link, router } from '@inertiajs/react';
-import { ArrowLeft, Database, Download, Layers, Play, Sparkles, Table2, Terminal } from 'lucide-react';
+import {
+    ArrowLeft,
+    Bookmark,
+    Database,
+    Download,
+    Layers,
+    Play,
+    Sparkles,
+    Table2,
+    Terminal,
+    Trash2,
+} from 'lucide-react';
 import { type FormEvent, type KeyboardEvent, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
@@ -8,7 +19,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/AppLayout';
-import type { DatasetColumnSchema, Project } from '@/types';
+import type { DatasetColumnSchema, Project, SavedQuery } from '@/types';
 
 interface WorkbenchDataset {
     id: number;
@@ -21,6 +32,7 @@ interface WorkbenchDataset {
 interface WorkbenchProps {
     project: Project;
     datasets: WorkbenchDataset[];
+    savedQueries: SavedQuery[];
 }
 
 interface QueryExecutionResult {
@@ -65,16 +77,18 @@ function parseSchema(schemaJson: string | null): DatasetColumnSchema[] {
     }
 }
 
-export default function SqlWorkbench({ project, datasets }: WorkbenchProps) {
+export default function SqlWorkbench({ project, datasets, savedQueries }: WorkbenchProps) {
     const initialTable = datasets[0]?.table_name ?? 'seu_dataset';
     const [sql, setSql] = useState<string>(`SELECT *\nFROM ${initialTable}\nLIMIT 50;`);
     const [isExecuting, setIsExecuting] = useState<boolean>(false);
     const [isExporting, setIsExporting] = useState<boolean>(false);
     const [isMaterializing, setIsMaterializing] = useState<boolean>(false);
+    const [isSavingQuery, setIsSavingQuery] = useState<boolean>(false);
     const [activeTab, setActiveTab] = useState<ResultTab>('rows');
     const [result, setResult] = useState<QueryExecutionResult | null>(null);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [materializeName, setMaterializeName] = useState<string>('');
+    const [savedQueryName, setSavedQueryName] = useState<string>('');
 
     async function executeQuery(): Promise<void> {
         setIsExecuting(true);
@@ -170,6 +184,28 @@ export default function SqlWorkbench({ project, datasets }: WorkbenchProps) {
         setSql(`SELECT *\nFROM ${tableName}\nLIMIT 50;`);
     }
 
+    function handleSaveQuery(event: FormEvent<HTMLFormElement>): void {
+        event.preventDefault();
+        if (!savedQueryName.trim() || !sql.trim()) {
+            return;
+        }
+
+        setIsSavingQuery(true);
+        router.post(
+            `/projects/${project.id}/sql/queries`,
+            { name: savedQueryName.trim(), sql },
+            {
+                preserveScroll: true,
+                onSuccess: () => setSavedQueryName(''),
+                onFinish: () => setIsSavingQuery(false),
+            },
+        );
+    }
+
+    function handleDeleteSavedQuery(queryId: number): void {
+        router.delete(`/sql/queries/${queryId}`, { preserveScroll: true });
+    }
+
     return (
         <AppLayout
             title="SQL Workbench"
@@ -244,6 +280,40 @@ export default function SqlWorkbench({ project, datasets }: WorkbenchProps) {
                                 );
                             })
                         )}
+                        <div className="border-t border-border/70 pt-4">
+                            <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold">
+                                <Bookmark className="size-3.5 text-primary" />
+                                Consultas salvas
+                            </div>
+                            {savedQueries.length === 0 ? (
+                                <p className="text-xs text-muted-foreground">Nenhuma consulta salva ainda.</p>
+                            ) : (
+                                <div className="space-y-1.5">
+                                    {savedQueries.map((saved) => (
+                                        <div
+                                            key={saved.id}
+                                            className="flex items-center justify-between gap-2 rounded-md border border-border/60 bg-background px-2.5 py-1.5"
+                                        >
+                                            <button
+                                                type="button"
+                                                onClick={() => setSql(saved.sql)}
+                                                className="min-w-0 flex-1 truncate text-left text-xs font-medium hover:underline"
+                                            >
+                                                {saved.name}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleDeleteSavedQuery(saved.id)}
+                                                className="text-muted-foreground hover:text-destructive"
+                                                aria-label={`Remover ${saved.name}`}
+                                            >
+                                                <Trash2 className="size-3.5" />
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
                     </CardContent>
                 </Card>
 
@@ -326,33 +396,63 @@ export default function SqlWorkbench({ project, datasets }: WorkbenchProps) {
                     </Card>
 
                     {datasets.length > 0 ? (
-                        <Card>
-                            <CardHeader className="pb-3">
-                                <CardTitle className="flex items-center gap-2 text-base">
-                                    <Layers className="size-4 text-primary" />
-                                    Materializar como novo Dataset (Parquet Zstd)
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <form onSubmit={handleMaterialize} className="flex flex-wrap items-end gap-3">
-                                    <div className="min-w-[220px] flex-1 space-y-1.5">
-                                        <Label htmlFor="materialize-name">Nome do dataset derivado</Label>
-                                        <Input
-                                            id="materialize-name"
-                                            type="text"
-                                            value={materializeName}
-                                            onChange={(event) => setMaterializeName(event.target.value)}
-                                            placeholder="Ex: resumo_vendas_regiao"
-                                            required
-                                        />
-                                    </div>
-                                    <Button type="submit" variant="secondary" disabled={isMaterializing}>
-                                        <Sparkles className="size-4" />
-                                        {isMaterializing ? 'Materializando...' : 'Salvar como Dataset'}
-                                    </Button>
-                                </form>
-                            </CardContent>
-                        </Card>
+                        <div className="grid gap-4 md:grid-cols-2">
+                            <Card>
+                                <CardHeader className="pb-3">
+                                    <CardTitle className="flex items-center gap-2 text-base">
+                                        <Bookmark className="size-4 text-primary" />
+                                        Salvar consulta no projeto
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <form onSubmit={handleSaveQuery} className="flex flex-wrap items-end gap-3">
+                                        <div className="min-w-[180px] flex-1 space-y-1.5">
+                                            <Label htmlFor="saved-query-name">Nome da consulta</Label>
+                                            <Input
+                                                id="saved-query-name"
+                                                type="text"
+                                                value={savedQueryName}
+                                                onChange={(event) => setSavedQueryName(event.target.value)}
+                                                placeholder="Ex: Top regiões por receita"
+                                                required
+                                            />
+                                        </div>
+                                        <Button type="submit" variant="outline" disabled={isSavingQuery}>
+                                            <Bookmark className="size-4" />
+                                            {isSavingQuery ? 'Salvando...' : 'Salvar'}
+                                        </Button>
+                                    </form>
+                                </CardContent>
+                            </Card>
+
+                            <Card>
+                                <CardHeader className="pb-3">
+                                    <CardTitle className="flex items-center gap-2 text-base">
+                                        <Layers className="size-4 text-primary" />
+                                        Materializar como Dataset (Parquet Zstd)
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <form onSubmit={handleMaterialize} className="flex flex-wrap items-end gap-3">
+                                        <div className="min-w-[180px] flex-1 space-y-1.5">
+                                            <Label htmlFor="materialize-name">Nome do dataset derivado</Label>
+                                            <Input
+                                                id="materialize-name"
+                                                type="text"
+                                                value={materializeName}
+                                                onChange={(event) => setMaterializeName(event.target.value)}
+                                                placeholder="Ex: resumo_vendas_regiao"
+                                                required
+                                            />
+                                        </div>
+                                        <Button type="submit" variant="secondary" disabled={isMaterializing}>
+                                            <Sparkles className="size-4" />
+                                            {isMaterializing ? 'Materializando...' : 'Materializar'}
+                                        </Button>
+                                    </form>
+                                </CardContent>
+                            </Card>
+                        </div>
                     ) : null}
 
                     {result ? (

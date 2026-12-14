@@ -3,7 +3,7 @@ use std::path::Path;
 use laravel::auth::Authenticated;
 use laravel::http::UploadedFile;
 use laravel::inertia::{self, Page, props};
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::storage;
 
@@ -16,8 +16,24 @@ use crate::models::{Dataset, DatasetPolicy, Project, ProjectPolicy, User};
 pub struct StoreDataset {
     #[validate(max_length(120))]
     name: Option<String>,
-    #[validate(required, extensions("csv", "json", "ndjson", "parquet"))]
+    #[validate(required, extensions("csv", "json", "ndjson", "parquet", "xlsx"))]
     file: UploadedFile,
+}
+
+pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+    let datasets = Dataset::query()
+        .filter(Dataset::user_id.eq(user.id))
+        .order_by(Dataset::created_at.desc())
+        .get()
+        .await?;
+
+    let projects = Project::query()
+        .filter(Project::user_id.eq(user.id))
+        .order_by(Project::name.asc())
+        .get()
+        .await?;
+
+    Ok(inertia::render("datasets/Index", props! { datasets, projects }))
 }
 
 pub async fn store(
@@ -79,6 +95,27 @@ pub async fn show(
     let project = Project::find_or_fail(dataset.project_id).await?;
 
     Ok(inertia::render("datasets/Show", props! { dataset, project }))
+}
+
+pub async fn retry(
+    Authenticated(user): Authenticated<User>,
+    mut dataset: Dataset,
+) -> laravel::Result<Redirect> {
+    user.authorize(DatasetPolicy::view, &dataset).await?;
+
+    update!(dataset {
+        status: "pending".to_string(),
+        error_message: None::<String>,
+    })
+    .await?;
+
+    IngestDataset {
+        dataset_id: dataset.id,
+    }
+    .dispatch()
+    .await?;
+
+    Ok(redirect!(show, dataset.id).with("status", "Reprocessamento do dataset enfileirado."))
 }
 
 pub async fn destroy(

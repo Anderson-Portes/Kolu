@@ -1,7 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { ArrowRight, Database, FolderKanban, Plus, Terminal } from 'lucide-react';
 
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/AppLayout';
@@ -54,7 +53,12 @@ export default function Dashboard({ projects, projectCount }: DashboardProps) {
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <Badge variant="secondary">Próxima etapa</Badge>
+                        <Button asChild variant="outline" size="sm">
+                            <Link href="/datasets">
+                                <Database className="size-4" />
+                                Ver todos os datasets
+                            </Link>
+                        </Button>
                     </CardContent>
                 </Card>
 
@@ -67,7 +71,12 @@ export default function Dashboard({ projects, projectCount }: DashboardProps) {
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <Badge variant="secondary">Apache DataFusion</Badge>
+                        <Button asChild variant="outline" size="sm">
+                            <Link href="/sql">
+                                <Terminal className="size-4" />
+                                Abrir SQL Workbench
+                            </Link>
+                        </Button>
                     </CardContent>
                 </Card>
             </div>

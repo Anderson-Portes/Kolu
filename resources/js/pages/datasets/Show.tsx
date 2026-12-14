@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { ArrowLeft, BarChart3, Database, FileSpreadsheet, Table2, Trash2 } from 'lucide-react';
+import { ArrowLeft, BarChart3, Database, FileSpreadsheet, RotateCw, Table2, Trash2 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -110,6 +110,10 @@ export default function DatasetShow({ dataset, project }: DatasetShowProps) {
         variant: 'outline' as const,
     };
 
+    function handleRetry(): void {
+        router.post(`/datasets/${dataset.id}/retry`);
+    }
+
     function handleDelete(): void {
         if (!window.confirm(`Remover o dataset "${dataset.name}"?`)) {
             return;
@@ -130,6 +134,12 @@ export default function DatasetShow({ dataset, project }: DatasetShowProps) {
                             Voltar para Projeto
                         </Link>
                     </Button>
+                    {dataset.status === 'failed' ? (
+                        <Button type="button" variant="secondary" size="sm" onClick={handleRetry}>
+                            <RotateCw className="size-4" />
+                            Reprocessar
+                        </Button>
+                    ) : null}
                     <Button type="button" variant="destructive" size="sm" onClick={handleDelete}>
                         <Trash2 className="size-4" />
                         Excluir

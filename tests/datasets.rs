@@ -58,6 +58,12 @@ async fn users_can_upload_csv_and_ingest_to_zstd_parquet(app: Application) -> la
     assert_eq!(preview["rows"].as_array().map(Vec::len), Some(3));
     assert_eq!(preview["rows"][2][1], serde_json::Value::Null);
 
+    app.get("/datasets")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_see("Sales 2026");
+
     app.get(format!("/datasets/{}", dataset.id))
         .acting_as(&user)
         .await

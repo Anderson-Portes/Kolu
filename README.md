@@ -16,12 +16,12 @@ Alongside its analytical capabilities, Kolu serves as a practical counterpart to
 - **Derived Materializations & Export**: Persist SQL query outputs as new Parquet datasets queued in the background, or export query results directly to **Parquet**, **CSV**, or **JSON**.
 - **Workspace UI, Auth & Dark Mode**: User authentication, project organization, and light/dark UI themes delivered through Inertia.js, React, TypeScript, Tailwind CSS, and shadcn/ui.
 
-## Planned Tech Stack
+## Tech Stack
 
-- **Backend**: Rust, **Laravel for Rust** (`Tokio`, `Axum`, routing, validation, ORM/migrations, background queues, cache, auth)
-- **Columnar Engine**: **Apache Arrow**, **Apache Parquet**, and **Apache DataFusion**
-- **Frontend**: Inertia.js, React, TypeScript (strict, zero `any`), Tailwind CSS, shadcn/ui, Vite
-- **Infrastructure**: Docker & Docker Compose (`PostgreSQL`, `Redis`, `App`, `Queue Worker`)
+- **Backend**: Rust (`1.100+`), **Laravel for Rust** (`0.3.0`, `Tokio`, `Axum`, routing, validation, ORM/migrations, background queues, cache, auth)
+- **Columnar Engine**: **Apache Arrow** (`60`), **Apache Parquet** (`60` + Zstd), **Apache DataFusion** (`56`), and **Calamine** (`.xlsx`)
+- **Frontend**: Inertia.js, React 19, TypeScript (strict, zero `any`), Tailwind CSS v4, shadcn/ui, Vite Plus
+- **Infrastructure**: Docker & Docker Compose (`PostgreSQL 17`, `Redis 7`, `App`, `Queue Worker`, shared `app_storage` volume)
 
 ## AI Agents & Skills Workflow
 
@@ -39,23 +39,22 @@ This repository carries a standardized `.agents/` setup for architecture validat
   - `pre-commit-check` — Runs linters, type checks, tests, and rule audits before commits.
   - `conventional-commit` — Formats commits using Conventional Commits (`feat:`, `fix:`, `chore:`, etc.).
 
-## Getting Started *(Initial Setup Pending)*
+## Getting Started
 
-Once initialized with `laravel new --rust`:
+Run the full containerized stack with Docker Compose:
 
 ```bash
-# 1. Configure environment variables
+# 1. Configure environment variables (set HOST_CA_BUNDLE if behind a corporate SSL proxy)
 cp .env.example .env
 
-# 2. Run database migrations
-laravel migrate
-
-# 3. Start local development server
-laravel dev
+# 2. Build and start PostgreSQL, Redis, App (runs migrations automatically), and Queue Worker
+docker compose up -d --build
 ```
 
-Or run the full containerized stack with Docker Compose:
+Or run locally with Cargo / Laravel CLI:
 
 ```bash
-docker compose up -d --build
+cp .env.example .env
+laravel migrate
+npm run dev
 ```

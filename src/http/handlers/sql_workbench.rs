@@ -8,8 +8,8 @@ use laravel::prelude::*;
 use laravel::storage;
 use serde::Serialize;
 
-use crate::http::handlers::datasets;
-use crate::models::{Dataset, Project, ProjectPolicy, User};
+use crate::http::handlers::{datasets, projects};
+use crate::models::{Dataset, Project, ProjectPolicy, SavedQuery, SavedQueryPolicy, User};
 use crate::services::sql_workbench;
 
 #[derive(Debug, Serialize)]
@@ -46,6 +46,30 @@ pub struct MaterializeSql {
     sql: String,
 }
 
+#[laravel::input(fills = SavedQuery)]
+#[validate(authenticated)]
+pub struct StoreSavedQuery {
+    #[validate(required, max_length(120))]
+    name: String,
+    #[validate(required, max_length(20_000))]
+    sql: String,
+}
+
+pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Redirect> {
+    let latest_project = Project::query()
+        .filter(Project::user_id.eq(user.id))
+        .order_by(Project::updated_at.desc())
+        .first()
+        .await?;
+
+    let Some(project) = latest_project else {
+        return Ok(redirect!(projects::index)
+            .with("status", "Crie um projeto primeiro para usar o SQL Workbench."));
+    };
+
+    Ok(redirect!(show, project.id))
+}
+
 pub async fn show(
     Authenticated(user): Authenticated<User>,
     project: Project,
@@ -67,7 +91,49 @@ pub async fn show(
         })
         .collect();
 
-    Ok(inertia::render("sql/Workbench", props! { project, datasets }))
+    let saved_queries = SavedQuery::query()
+        .filter(SavedQuery::project_id.eq(project.id))
+        .order_by(SavedQuery::created_at.desc())
+        .get()
+        .await?;
+
+    Ok(inertia::render(
+        "sql/Workbench",
+        props! {
+            project,
+            datasets,
+            savedQueries => saved_queries,
+        },
+    ))
+}
+
+pub async fn save_query(
+    Authenticated(user): Authenticated<User>,
+    project: Project,
+    Valid(form): Valid<StoreSavedQuery>,
+) -> laravel::Result<Redirect> {
+    user.authorize(ProjectPolicy::update, &project).await?;
+
+    create!(SavedQuery {
+        project_id: project.id,
+        user_id: user.id,
+        ..form
+    })
+    .await?;
+
+    Ok(redirect!(show, project.id).with("status", "Consulta salva no projeto."))
+}
+
+pub async fn delete_query(
+    Authenticated(user): Authenticated<User>,
+    saved_query: SavedQuery,
+) -> laravel::Result<Redirect> {
+    user.authorize(SavedQueryPolicy::delete, &saved_query).await?;
+
+    let project_id = saved_query.project_id;
+    saved_query.delete().await?;
+
+    Ok(redirect!(show, project_id).with("status", "Consulta removida."))
 }
 
 pub async fn execute(

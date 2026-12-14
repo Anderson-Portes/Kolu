@@ -116,8 +116,8 @@ export default function ProjectShow({ project, datasets }: ProjectShowProps) {
                             Enviar Dataset
                         </CardTitle>
                         <CardDescription>
-                            Envie arquivos CSV, JSON/NDJSON ou Parquet para conversão assíncrona em Parquet (Zstd) e
-                            extração de schema Arrow.
+                            Envie arquivos CSV, JSON/NDJSON, Excel (.xlsx) ou Parquet para conversão assíncrona em
+                            Parquet (Zstd) e extração de schema Arrow.
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
@@ -137,12 +137,12 @@ export default function ProjectShow({ project, datasets }: ProjectShowProps) {
                             </div>
 
                             <div className="space-y-2">
-                                <Label htmlFor="dataset-file">Arquivo (.csv, .json, .ndjson, .parquet)</Label>
+                                <Label htmlFor="dataset-file">Arquivo (.csv, .json, .ndjson, .parquet, .xlsx)</Label>
                                 <Input
                                     ref={fileInputRef}
                                     id="dataset-file"
                                     type="file"
-                                    accept=".csv,.json,.ndjson,.parquet"
+                                    accept=".csv,.json,.ndjson,.parquet,.xlsx"
                                     onChange={(event) => {
                                         const selected = event.target.files?.[0] ?? null;
                                         uploadForm.setData('file', selected);
